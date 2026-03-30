@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String               @id @default(uuid())
+  role               UserRole
+  email              String               @unique
+  phone              String?              @unique
+  status             String               @default("active")
+  createdAt          DateTime             @default(now())
+  profile            Profile?
+  hostAccount        HostAccount?
+  verificationLogs   VerificationRecord[]
+  reportsFiled       Report[]             @relation("reportsFiled")
+  reportsTargeted    Report[]             @relation("reportsTargeted")
+  sessionsAsCustomer ChatSession[]        @relation("customerSessions")
+  sessionsAsHost     ChatSession[]        @relation("hostSessions")
+  payoutAccounts     PayoutAccount[]
+  moderationActions  ModerationLog[]      @relation("moderationActor")
+  messages           Message[]            @relation("messageSender")
+  orders             Order[]              @relation("customerOrders")
+}
+
+model Profile {
+  userId      String  @id
+  displayName String
+  bio         String  @default("")
+  avatarUrl   String?
+  country     String?
+  ageVerified Boolean @default(false)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model HostAccount {
+  userId             String     @id
+  applicationStatus  String
+  pricePerMinute     Decimal    @db.Decimal(10, 2)
+  availabilityStatus String
+  rating             Decimal    @default(0) @db.Decimal(3, 2)
+  createdAt          DateTime   @default(now())
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationRecord {
+  id          String   @id @default(uuid())
+  userId      String
+  provider    String
+  providerRef String?
+  type        String
+  status      String
+  reviewedAt  DateTime?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ChatSession {
+  id              String   @id @default(uuid())
+  customerId      String
+  hostId          String
+  status          String
+  startedAt       DateTime?
+  endedAt         DateTime?
+  billableMinutes Int      @default(0)
+  totalAmount     Decimal  @default(0) @db.Decimal(10, 2)
+  createdAt       DateTime @default(now())
+  customer        User     @relation("customerSessions", fields: [customerId], references: [id])
+  host            User     @relation("hostSessions", fields: [hostId], references: [id])
+  messages        Message[]
+  orders          Order[]
+  reports         Report[]
+}
+
+model Message {
+  id        String      @id @default(uuid())
+  sessionId String
+  senderId  String
+  body      String
+  createdAt DateTime    @default(now())
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sender    User        @relation("messageSender", fields: [senderId], references: [id])
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  customerId  String
+  sessionId   String
+  amount      Decimal     @db.Decimal(10, 2)
+  platformFee Decimal     @db.Decimal(10, 2)
+  hostPayout  Decimal     @db.Decimal(10, 2)
+  status      String
+  createdAt   DateTime    @default(now())
+  session     ChatSession @relation(fields: [sessionId], references: [id])
+  customer    User        @relation("customerOrders", fields: [customerId], references: [id])
+}
+
+model PayoutAccount {
+  id                String   @id @default(uuid())
+  userId            String
+  provider          String
+  providerAccountId String
+  status            String
+  createdAt         DateTime @default(now())
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id           String      @id @default(uuid())
+  reporterId   String
+  targetUserId String
+  sessionId    String
+  reason       String
+  status       String
+  createdAt    DateTime    @default(now())
+  reporter     User        @relation("reportsFiled", fields: [reporterId], references: [id])
+  targetUser   User        @relation("reportsTargeted", fields: [targetUserId], references: [id])
+  session      ChatSession @relation(fields: [sessionId], references: [id])
+}
+
+model ModerationLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  targetType String
+  targetId   String
+  action     String
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("moderationActor", fields: [actorId], references: [id])
+}
+
+enum UserRole {
+  customer
+  host
+  admin
+}
