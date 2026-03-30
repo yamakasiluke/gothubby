@@ -23,7 +23,17 @@ Example `DATABASE_URL`:
 
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/gothubby?schema=public"
+GITHUB_TOKEN=""
+GITHUB_OWNER=""
+GITHUB_REPO=""
 ```
+
+GitHub token notes:
+
+- Put your fine-grained PAT in `GITHUB_TOKEN`
+- Set `GITHUB_OWNER` to your username or org
+- Set `GITHUB_REPO` to the target repository name
+- Keep these values in `.env`, not in git
 
 If the database is missing, create it with:
 
